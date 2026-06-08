@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FutureMe — Keep Your Promise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080b10;
+    --surface: #0e1219;
+    --surface2: #151b25;
+    --surface3: #1c2535;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8edf5;
+    --text2: #8a95a8;
+    --text3: #4f5a6b;
+    --accent: #3b82f6;
+    --accent2: #6366f1;
+    --accent-glow: rgba(59,130,246,0.25);
+    --green: #10b981;
+    --green-glow: rgba(16,185,129,0.2);
+    --red: #ef4444;
+    --red-glow: rgba(239,68,68,0.2);
+    --amber: #f59e0b;
+    --amber-glow: rgba(245,158,11,0.2);
+    --gold: #fbbf24;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Mono', monospace;
+    --font-serif: 'Lora', serif;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  html, body {
+    width:100%; height:100%;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    font-size:14px;
+    overflow:hidden;
+    position:fixed;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content:'';
+    position:fixed; inset:0; z-index:0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events:none;
+    opacity:0.4;
+  }
+
+  /* ── APP SHELL ── */
+  #app {
+    position:relative; z-index:1;
+    width:100%; height:100%;
+    overflow:hidden;
+  }
+
+  /* ── VIEWS ── */
+  .view {
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    overflow-y:auto; overflow-x:hidden;
+    opacity:0; pointer-events:none;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    transform: translateY(20px);
+  }
+  .view.active {
+    opacity:1; pointer-events:all;
+    transform: translateY(0);
+  }
+
+  /* ── SCROLLBAR ── */
+  .view::-webkit-scrollbar { width:3px; }
+  .view::-webkit-scrollbar-track { background:transparent; }
+  .view::-webkit-scrollbar-thumb { background:var(--surface3); border-radius:2px; }
+
+  /* ── TYPOGRAPHY ── */
+  .display { font-family:var(--font-display); font-weight:800; }
+  .serif { font-family:var(--font-serif); }
+  .mono { font-family:var(--font-body); }
+
+  /* ── ONBOARDING ── */
+  #view-onboard {
+    background: radial-gradient(ellipse at 50% 0%, rgba(59,130,246,0.12) 0%, transparent 70%), var(--bg);
+    padding: 0 0 40px;
+    align-items:center;
+  }
+
+  .onboard-hero {
+    width:100%; padding: 80px 24px 40px;
+    text-align:center;
+  }
+  .onboard-logo {
+    font-family:var(--font-display); font-weight:800; font-size:13px;
+    letter-spacing:0.2em; text-transform:uppercase;
+    color:var(--accent); opacity:0.8; margin-bottom:32px;
+  }
+  .onboard-title {
+    font-family:var(--font-display); font-weight:800;
+    font-size:clamp(34px, 9vw, 52px); line-height:1.05;
+    color:var(--text); margin-bottom:16px;
+  }
+  .onboard-title span {
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .onboard-sub {
+    font-family:var(--font-serif); font-style:italic;
+    color:var(--text2); font-size:16px; line-height:1.6;
+    max-width:300px; margin:0 auto;
+  }
+
+  .onboard-choose {
+    width:100%; padding: 0 20px;
+    text-align:center; margin-bottom:8px;
+  }
+  .onboard-choose-label {
+    font-size:11px; letter-spacing:0.15em; text-transform:uppercase;
+    color:var(--text3); margin-bottom:20px;
+  }
+
+  .identity-grid {
+    display:flex; flex-direction:column; gap:10px;
+    width:100%; max-width:400px; margin:0 auto;
+  }
+
+  .identity-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px 20px;
+    display:flex; align-items:center; gap:16px;
+    cursor:pointer; transition:all 0.2s ease;
+    position:relative; overflow:hidden;
+  }
+  .identity-card::before {
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(135deg, var(--accent-glow), transparent);
+    opacity:0; transition:opacity 0.2s;
+  }
+  .identity-card:hover { border-color:var(--border2); transform:translateX(4px); }
+  .identity-card.selected {
+    border-color:var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 30px var(--accent-glow);
+  }
+  .identity-card.selected::before { opacity:1; }
+
+  .identity-emoji { font-size:28px; flex-shrink:0; }
+  .identity-info { flex:1; text-align:left; }
+  .identity-name {
+    font-family:var(--font-display); font-weight:700; font-size:15px;
+    color:var(--text); margin-bottom:3px;
+  }
+  .identity-desc { font-size:12px; color:var(--text2); line-height:1.4; }
+  .identity-check {
+    width:22px; height:22px; border-radius:50%;
+    border:2px solid var(--border2);
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; transition:all 0.2s;
+  }
+  .identity-card.selected .identity-check {
+    background:var(--accent); border-color:var(--accent);
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+  .identity-check-dot {
+    width:8px; height:8px; border-radius:50%;
+    background:white; opacity:0; transition:opacity 0.2s;
+  }
+  .identity-card.selected .identity-check-dot { opacity:1; }
+
+  .onboard-cta {
+    padding: 24px 20px 0; width:100%; max-width:400px; margin:0 auto;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    border:none; cursor:pointer; font-family:var(--font-display);
+    font-weight:700; border-radius:var(--radius-sm);
+    transition:all 0.2s ease; letter-spacing:0.02em;
+    -webkit-appearance:none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color:white; padding:16px 24px; font-size:15px; width:100%;
+    box-shadow: 0 4px 20px var(--accent-glow);
+  }
+  .btn-primary:active { transform:scale(0.97); }
+  .btn-primary:disabled { opacity:0.4; pointer-events:none; }
+  .btn-ghost {
+    background:var(--surface2); color:var(--text2);
+    padding:12px 18px; font-size:13px; border:1px solid var(--border);
+  }
+  .btn-ghost:active { background:var(--surface3); }
+  .btn-danger {
+    background:rgba(239,68,68,0.15); color:var(--red);
+    border:1px solid rgba(239,68,68,0.3);
+    padding:14px 24px; font-size:14px; width:100%;
+  }
+  .btn-danger:active { background:rgba(239,68,68,0.25); }
+  .btn-sm { padding:8px 14px; font-size:12px; border-radius:8px; }
+
+  /* ── BOTTOM NAV ── */
+  #bottom-nav {
+    position:fixed; bottom:0; left:0; right:0; z-index:100;
+    background:rgba(8,11,16,0.92);
+    backdrop-filter:blur(20px);
+    border-top:1px solid var(--border);
+    display:none; grid-template-columns:repeat(4,1fr);
+    padding-bottom:env(safe-area-inset-bottom, 0);
+  }
+  #bottom-nav.visible { display:grid; }
+
+  .nav-item {
+    display:flex; flex-direction:column; align-items:center;
+    gap:4px; padding:12px 0 10px;
+    cursor:pointer; color:var(--text3);
+    font-size:10px; font-family:var(--font-display); font-weight:600;
+    letter-spacing:0.05em; text-transform:uppercase;
+    transition:color 0.2s;
+  }
+  .nav-item svg { width:20px; height:20px; stroke-width:1.8; }
+  .nav-item.active { color:var(--accent); }
+  .nav-item.active svg { filter:drop-shadow(0 0 6px var(--accent-glow)); }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:52px 20px 20px; flex-shrink:0;
+  }
+  .topbar-title {
+    font-family:var(--font-display); font-weight:800; font-size:22px;
+  }
+  .topbar-sub { font-size:12px; color:var(--text2); margin-top:2px; }
+  .topbar-action {
+    width:40px; height:40px; border-radius:12px;
+    background:var(--surface2); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; transition:all 0.2s; flex-shrink:0;
+  }
+  .topbar-action:active { background:var(--surface3); }
+
+  /* ── DASHBOARD ── */
+  #view-home {
+    padding-bottom:80px;
+    background: radial-gradient(ellipse at 50% -10%, rgba(59,130,246,0.08) 0%, transparent 60%), var(--bg);
+  }
+
+  .trust-hero {
+    margin:0 20px 24px; background:var(--surface);
+    border:1px solid var(--border); border-radius:20px;
+    padding:24px; position:relative; overflow:hidden;
+  }
+  .trust-hero::before {
+    content:''; position:absolute; inset:0;
+    background:radial-gradient(ellipse at 50% 100%, rgba(99,102,241,0.12) 0%, transparent 70%);
+  }
+  .trust-label {
+    font-size:10px; letter-spacing:0.2em; text-transform:uppercase;
+    color:var(--text3); margin-bottom:16px; position:relative;
+  }
+  .trust-ring-wrap {
+    display:flex; align-items:center; gap:24px; position:relative;
+  }
+  .trust-ring-svg { width:90px; height:90px; flex-shrink:0; }
+  .trust-ring-track { fill:none; stroke:var(--surface3); stroke-width:8; }
+  .trust-ring-fill {
+    fill:none; stroke-width:8; stroke-linecap:round;
+    transform:rotate(-90deg); transform-origin:50% 50%;
+    transition:stroke-dashoffset 1s cubic-bezier(0.4,0,0.2,1);
+  }
+  .trust-ring-text { font-family:var(--font-display); font-weight:800; font-size:22px; }
+  .trust-ring-sub { font-size:10px; fill:var(--text3); }
+
+  .trust-info { flex:1; }
+  .trust-score-big {
+    font-family:var(--font-display); font-weight:800; font-size:38px;
+    line-height:1; margin-bottom:6px;
+  }
+  .trust-question {
+    font-family:var(--font-serif); font-style:italic;
+    font-size:13px; color:var(--text2); line-height:1.5; margin-bottom:12px;
+  }
+  .trust-badge {
+    display:inline-flex; align-items:center; gap:6px;
+    background:var(--surface2); border-radius:20px; padding:5px 12px;
+    border:1px solid var(--border); font-size:11px; color:var(--text2);
+  }
+  .trust-badge-dot { width:6px; height:6px; border-radius:50%; }
+
+  .stat-row {
+    display:grid; grid-template-columns:repeat(3,1fr); gap:10px;
+    margin:0 20px 20px;
+  }
+  .stat-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:16px 12px; text-align:center;
+  }
+  .stat-num {
+    font-family:var(--font-display); font-weight:800; font-size:24px;
+    margin-bottom:4px;
+  }
+  .stat-label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:0.1em; }
+
+  .section-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 20px; margin-bottom:14px;
+  }
+  .section-title {
+    font-family:var(--font-display); font-weight:700; font-size:14px;
+    letter-spacing:0.05em; text-transform:uppercase; color:var(--text2);
+  }
+  .section-link { font-size:12px; color:var(--accent); }
+
+  .pact-card {
+    margin:0 20px 12px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:18px;
+    cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden;
+  }
+  .pact-card:active { transform:scale(0.98); }
+  .pact-card::after {
+    content:''; position:absolute; left:0; top:0; bottom:0;
+    width:3px; border-radius:0 2px 2px 0;
+  }
+  .pact-card.status-upcoming::after { background:var(--accent); }
+  .pact-card.status-active::after { background:var(--green); }
+  .pact-card.status-completed::after { background:var(--green); }
+  .pact-card.status-broken::after { background:var(--red); }
+  .pact-card.status-active {
+    border-color:rgba(16,185,129,0.3);
+    box-shadow:0 0 20px rgba(16,185,129,0.08);
+  }
+
+  .pact-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:10px; }
+  .pact-name {
+    font-family:var(--font-display); font-weight:700; font-size:15px; line-height:1.3;
+  }
+  .pact-badge {
+    font-size:10px; font-family:var(--font-display); font-weight:700;
+    letter-spacing:0.1em; text-transform:uppercase;
+    padding:3px 10px; border-radius:20px; flex-shrink:0;
+  }
+  .badge-upcoming { background:rgba(59,130,246,0.15); color:var(--accent); }
+  .badge-active { background:rgba(16,185,129,0.15); color:var(--green); }
+  .badge-completed { background:rgba(16,185,129,0.1); color:var(--green); }
+  .badge-broken { background:rgba(239,68,68,0.1); color:var(--red); }
+
+  .pact-meta { display:flex; gap:16px; margin-bottom:8px; }
+  .pact-meta-item { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--text3); }
+  .pact-goal { font-size:12px; color:var(--text2); line-height:1.5; }
+
+  .empty-state {
+    margin:20px; padding:40px 24px; text-align:center;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius);
+  }
+  .empty-icon { font-size:40px; margin-bottom:16px; opacity:0.5; }
+  .empty-title {
+    font-family:var(--font-display); font-weight:700; font-size:16px;
+    margin-bottom:8px;
+  }
+  .empty-text { font-size:13px; color:var(--text2); line-height:1.6; margin-bottom:20px; }
+
+  .identity-hero-bar {
+    margin: 0 20px 20px;
+    background: linear-gradient(135deg, var(--surface2), var(--surface));
+    border:1px solid var(--border); border-radius:var(--radius);
+    padding:14px 18px; display:flex; align-items:center; gap:14px;
+  }
+  .identity-hero-emoji { font-size:28px; }
+  .identity-hero-name {
+    font-family:var(--font-display); font-weight:700; font-size:14px; margin-bottom:2px;
+  }
+  .identity-hero-label { font-size:11px; color:var(--text3); }
+
+  /* ── CREATE PACT ── */
+  #view-create {
+    padding-bottom:100px;
+  }
+
+  .form-section { padding:0 20px 0; margin-bottom:20px; }
+  .form-label {
+    display:block; font-size:11px; letter-spacing:0.15em;
+    text-transform:uppercase; color:var(--text3); margin-bottom:8px;
+  }
+  .form-input {
+    width:100%; background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius-sm); padding:14px 16px;
+    color:var(--text); font-family:var(--font-body); font-size:14px;
+    outline:none; transition:border-color 0.2s;
+    -webkit-appearance:none;
+  }
+  .form-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+  .form-input::placeholder { color:var(--text3); }
+  textarea.form-input { min-height:80px; resize:vertical; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  .form-divider {
+    margin:24px 20px; border-top:1px solid var(--border);
+    position:relative; display:flex; align-items:center; justify-content:center;
+  }
+  .form-divider span {
+    background:var(--bg); padding:0 12px;
+    font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:0.1em;
+  }
+
+  .optional-tag {
+    display:inline-block; font-size:10px; color:var(--text3);
+    background:var(--surface2); border-radius:4px; padding:2px 8px;
+    margin-left:8px; text-transform:none; letter-spacing:0;
+  }
+
+  /* ── VOICE RECORDER ── */
+  .voice-recorder {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:20px;
+    display:flex; flex-direction:column; align-items:center; gap:16px;
+  }
+  .voice-btn {
+    width:64px; height:64px; border-radius:50%;
+    background:linear-gradient(135deg, var(--accent), var(--accent2));
+    border:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:all 0.2s; box-shadow:0 4px 20px var(--accent-glow);
+  }
+  .voice-btn:active { transform:scale(0.93); }
+  .voice-btn.recording {
+    background:linear-gradient(135deg, var(--red), #f97316);
+    box-shadow:0 4px 20px var(--red-glow);
+    animation:pulse-rec 1s infinite;
+  }
+  @keyframes pulse-rec {
+    0%,100% { box-shadow:0 4px 20px var(--red-glow); }
+    50% { box-shadow:0 4px 40px rgba(239,68,68,0.5); }
+  }
+  .voice-status { font-size:12px; color:var(--text2); }
+  .voice-waveform {
+    display:flex; align-items:center; gap:3px; height:24px;
+  }
+  .wave-bar {
+    width:3px; background:var(--accent); border-radius:2px;
+    animation:wave 0.8s ease-in-out infinite;
+    opacity:0.7;
+  }
+  @keyframes wave {
+    0%,100% { height:4px; }
+    50% { height:20px; }
+  }
+  .wave-bar:nth-child(2) { animation-delay:0.1s; }
+  .wave-bar:nth-child(3) { animation-delay:0.2s; }
+  .wave-bar:nth-child(4) { animation-delay:0.3s; }
+  .wave-bar:nth-child(5) { animation-delay:0.2s; }
+  .wave-bar:nth-child(6) { animation-delay:0.1s; }
+
+  .voice-playback {
+    display:flex; align-items:center; gap:12px; width:100%;
+    background:var(--surface2); border-radius:10px; padding:12px;
+  }
+  .play-btn {
+    width:36px; height:36px; border-radius:50%;
+    background:var(--accent); border:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; transition:all 0.15s;
+  }
+  .play-btn:active { transform:scale(0.9); }
+  .voice-meta { flex:1; }
+  .voice-name { font-size:12px; font-weight:500; color:var(--text); margin-bottom:2px; }
+  .voice-dur { font-size:11px; color:var(--text3); }
+  .delete-voice {
+    background:none; border:none; cursor:pointer; padding:4px;
+    color:var(--text3); transition:color 0.2s;
+  }
+  .delete-voice:hover { color:var(--red); }
+
+  /* ── FOCUS MODE ── */
+  #view-focus {
+    background:var(--bg); z-index:200;
+    align-items:center; justify-content:center;
+    padding:0;
+  }
+  #view-focus.active {
+    background: radial-gradient(ellipse at 50% 40%, rgba(16,185,129,0.1) 0%, transparent 70%), var(--bg);
+  }
+
+  .focus-inner {
+    width:100%; min-height:100%;
+    display:flex; flex-direction:column; align-items:center;
+    justify-content:space-between; padding:60px 24px 40px;
+  }
+
+  .focus-id-chip {
+    display:flex; align-items:center; gap:10px;
+    background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25);
+    border-radius:30px; padding:8px 18px 8px 10px;
+  }
+  .focus-id-emoji { font-size:22px; }
+  .focus-id-text {
+    font-family:var(--font-display); font-weight:700; font-size:13px; color:var(--green);
+  }
+
+  .focus-center { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:32px; text-align:center; }
+
+  .focus-pact-name {
+    font-family:var(--font-display); font-weight:800;
+    font-size:clamp(24px,7vw,36px); line-height:1.15; color:var(--text);
+  }
+
+  .focus-timer-ring { position:relative; width:200px; height:200px; }
+  .focus-timer-ring svg { width:100%; height:100%; transform:rotate(-90deg); }
+  .timer-track { fill:none; stroke:var(--surface3); stroke-width:5; }
+  .timer-fill {
+    fill:none; stroke:var(--green); stroke-width:5;
+    stroke-linecap:round;
+    transition:stroke-dashoffset 1s linear;
+    filter:drop-shadow(0 0 8px var(--green));
+  }
+  .timer-display {
+    position:absolute; inset:0; display:flex;
+    flex-direction:column; align-items:center; justify-content:center;
+  }
+  .timer-time {
+    font-family:var(--font-display); font-weight:800; font-size:42px;
+    color:var(--text); line-height:1;
+  }
+  .timer-label { font-size:11px; color:var(--text3); letter-spacing:0.1em; margin-top:4px; }
+
+  .focus-why {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:18px; width:100%;
+    max-width:360px;
+  }
+  .focus-why-label {
+    font-size:10px; letter-spacing:0.2em; text-transform:uppercase;
+    color:var(--text3); margin-bottom:8px;
+  }
+  .focus-why-text {
+    font-family:var(--font-serif); font-style:italic;
+    font-size:15px; color:var(--text); line-height:1.6;
+  }
+
+  .focus-actions { display:flex; gap:12px; width:100%; max-width:360px; }
+
+  .voice-msg-player {
+    background:var(--surface2); border:1px solid rgba(16,185,129,0.25);
+    border-radius:var(--radius); padding:14px 16px;
+    display:flex; align-items:center; gap:12px; width:100%; max-width:360px;
+  }
+  .voice-msg-label {
+    font-size:11px; color:var(--green); letter-spacing:0.1em; text-transform:uppercase;
+    margin-bottom:2px;
+  }
+  .voice-msg-hint { font-size:12px; color:var(--text2); }
+
+  /* ── EXIT CONFIRM MODAL ── */
+  .modal-overlay {
+    position:fixed; inset:0; z-index:300;
+    background:rgba(0,0,0,0.8); backdrop-filter:blur(8px);
+    display:flex; align-items:flex-end; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity 0.25s;
+  }
+  .modal-overlay.visible { opacity:1; pointer-events:all; }
+  .modal-sheet {
+    width:100%; max-width:500px; background:var(--surface);
+    border-radius:24px 24px 0 0; padding:24px 24px 40px;
+    transform:translateY(100%); transition:transform 0.35s cubic-bezier(0.32,0.72,0,1);
+  }
+  .modal-overlay.visible .modal-sheet { transform:translateY(0); }
+  .modal-handle { width:36px; height:4px; background:var(--surface3); border-radius:2px; margin:0 auto 24px; }
+  .modal-title {
+    font-family:var(--font-display); font-weight:800; font-size:20px; margin-bottom:16px;
+  }
+  .modal-consequence {
+    background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2);
+    border-radius:var(--radius-sm); padding:16px; margin-bottom:20px;
+  }
+  .modal-consequence-label {
+    font-size:10px; color:var(--red); letter-spacing:0.15em; text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  .modal-consequence-text {
+    font-family:var(--font-serif); font-style:italic; font-size:14px; line-height:1.6; color:var(--text);
+  }
+  .modal-btns { display:flex; flex-direction:column; gap:10px; }
+
+  /* ── HISTORY ── */
+  #view-history { padding-bottom:80px; }
+
+  .filter-tabs {
+    display:flex; gap:8px; padding:0 20px; margin-bottom:20px;
+    overflow-x:auto; scrollbar-width:none;
+  }
+  .filter-tabs::-webkit-scrollbar { display:none; }
+  .filter-tab {
+    padding:8px 16px; border-radius:20px; font-size:12px;
+    font-family:var(--font-display); font-weight:700;
+    border:1px solid var(--border); background:var(--surface);
+    color:var(--text2); cursor:pointer; white-space:nowrap;
+    transition:all 0.15s;
+  }
+  .filter-tab.active { background:var(--accent); border-color:var(--accent); color:white; }
+
+  /* ── PROFILE / TRUST ── */
+  #view-profile { padding-bottom:80px; }
+
+  .profile-hero {
+    margin:0 20px 20px; background:var(--surface);
+    border:1px solid var(--border); border-radius:20px;
+    padding:24px; text-align:center;
+  }
+  .profile-id-emoji { font-size:52px; margin-bottom:8px; }
+  .profile-id-name {
+    font-family:var(--font-display); font-weight:800; font-size:20px; margin-bottom:4px;
+  }
+  .profile-id-since { font-size:12px; color:var(--text3); }
+  .change-identity {
+    font-size:12px; color:var(--accent); margin-top:12px; cursor:pointer;
+    background:none; border:none; font-family:var(--font-body);
+  }
+
+  .trust-breakdown {
+    margin:0 20px 20px; background:var(--surface);
+    border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px;
+  }
+  .trust-breakdown-title {
+    font-family:var(--font-display); font-weight:700; font-size:13px;
+    text-transform:uppercase; letter-spacing:0.1em; color:var(--text2);
+    margin-bottom:16px;
+  }
+  .breakdown-item {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 0; border-bottom:1px solid var(--border);
+  }
+  .breakdown-item:last-child { border-bottom:none; }
+  .breakdown-left { display:flex; align-items:center; gap:10px; }
+  .breakdown-dot { width:8px; height:8px; border-radius:50%; }
+  .breakdown-label { font-size:13px; color:var(--text2); }
+  .breakdown-val {
+    font-family:var(--font-display); font-weight:700; font-size:14px;
+  }
+
+  .prediction-card {
+    margin:0 20px 20px; background:var(--surface2);
+    border:1px solid rgba(99,102,241,0.25); border-radius:var(--radius);
+    padding:20px; position:relative; overflow:hidden;
+  }
+  .prediction-card::before {
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(135deg, rgba(99,102,241,0.1), transparent);
+  }
+  .prediction-label {
+    font-size:10px; color:var(--accent2); letter-spacing:0.2em;
+    text-transform:uppercase; margin-bottom:10px; position:relative;
+  }
+  .prediction-text {
+    font-family:var(--font-display); font-weight:700; font-size:18px;
+    color:var(--text); position:relative;
+  }
+  .prediction-sub { font-size:12px; color:var(--text2); margin-top:6px; position:relative; }
+
+  .identity-progress {
+    margin:0 20px 20px; background:var(--surface);
+    border:1px solid var(--border); border-radius:var(--radius);
+    padding:20px;
+  }
+  .progress-item { margin-bottom:16px; }
+  .progress-item:last-child { margin-bottom:0; }
+  .progress-header { display:flex; justify-content:space-between; margin-bottom:8px; }
+  .progress-name { font-size:13px; color:var(--text2); }
+  .progress-val {
+    font-family:var(--font-display); font-weight:700; font-size:13px;
+  }
+  .progress-bar-track {
+    height:4px; background:var(--surface3); border-radius:2px; overflow:hidden;
+  }
+  .progress-bar-fill {
+    height:100%; border-radius:2px;
+    background:linear-gradient(90deg, var(--accent), var(--accent2));
+    transition:width 1s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* ── TOAST ── */
+  #toast {
+    position:fixed; bottom:100px; left:50%; z-index:500;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--surface3); border:1px solid var(--border2);
+    border-radius:30px; padding:10px 20px; font-size:13px;
+    color:var(--text); white-space:nowrap;
+    opacity:0; transition:all 0.3s;
+    backdrop-filter:blur(10px);
+    pointer-events:none;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ── PROOF UPLOAD ── */
+  .proof-area {
+    border:1.5px dashed var(--border2); border-radius:var(--radius);
+    padding:24px; text-align:center; cursor:pointer;
+    transition:all 0.2s; background:var(--surface);
+  }
+  .proof-area:active { border-color:var(--accent); background:var(--surface2); }
+  .proof-area input { display:none; }
+  .proof-icon { font-size:32px; margin-bottom:8px; }
+  .proof-label { font-size:13px; color:var(--text2); }
+  .proof-hint { font-size:11px; color:var(--text3); margin-top:4px; }
+
+  .proof-preview {
+    border-radius:var(--radius); overflow:hidden;
+    position:relative; background:var(--surface);
+  }
+  .proof-preview img { width:100%; max-height:200px; object-fit:cover; display:block; }
+  .proof-remove {
+    position:absolute; top:8px; right:8px;
+    background:rgba(0,0,0,0.7); border:none; border-radius:50%;
+    width:28px; height:28px; cursor:pointer; color:white;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ── PULSE ANIMATION ── */
+  .pulse { animation:pulse-fade 2s infinite; }
+  @keyframes pulse-fade {
+    0%,100% { opacity:1; } 50% { opacity:0.5; }
+  }
+
+  /* ── ACTIVE PACT INDICATOR ── */
+  .active-pact-banner {
+    margin:0 20px 16px;
+    background:linear-gradient(135deg, rgba(16,185,129,0.15), rgba(16,185,129,0.05));
+    border:1px solid rgba(16,185,129,0.3);
+    border-radius:var(--radius); padding:14px 16px;
+    display:flex; align-items:center; gap:12px; cursor:pointer;
+  }
+  .active-pact-dot { width:10px; height:10px; border-radius:50%; background:var(--green); flex-shrink:0; animation:pulse-fade 1.5s infinite; }
+  .active-pact-text { flex:1; }
+  .active-pact-label { font-size:11px; color:var(--green); text-transform:uppercase; letter-spacing:0.1em; }
+  .active-pact-name { font-family:var(--font-display); font-weight:700; font-size:14px; }
+  .active-pact-arrow { color:var(--green); }
+
+  /* ── WEEKLY TREND ── */
+  .trend-mini {
+    display:flex; align-items:flex-end; gap:3px; height:24px;
+  }
+  .trend-bar {
+    flex:1; border-radius:2px 2px 0 0;
+    background:var(--surface3); min-height:4px;
+    transition:height 0.5s ease;
+  }
+  .trend-bar.filled { background:var(--accent); }
+
+  /* ── SCROLL CONTENT ── */
+  .scroll-content { flex:1; overflow-y:auto; overflow-x:hidden; }
+  .scroll-content::-webkit-scrollbar { width:3px; }
+  .scroll-content::-webkit-scrollbar-thumb { background:var(--surface3); border-radius:2px; }
+
+  /* ── FAB ── */
+  .fab {
+    position:fixed; bottom:88px; right:20px; z-index:150;
+    width:56px; height:56px; border-radius:50%;
+    background:linear-gradient(135deg, var(--accent), var(--accent2));
+    border:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 20px var(--accent-glow); transition:all 0.2s;
+  }
+  .fab:active { transform:scale(0.9); }
+  .fab.hidden { display:none; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ════════════════════════════════ ONBOARDING ════════════════════════════════ -->
+  <div id="view-onboard" class="view">
+    <div class="onboard-hero">
+      <div class="onboard-logo">FutureMe</div>
+      <h1 class="onboard-title display">Keep Your Promise to <span>Future You</span></h1>
+      <p class="onboard-sub">Not a productivity app. A commitment system.</p>
+    </div>
+    <div class="onboard-choose">
+      <div class="onboard-choose-label">Who do you want to become?</div>
+      <div class="identity-grid" id="identity-grid"></div>
+    </div>
+    <div class="onboard-cta">
+      <button class="btn btn-primary display" id="onboard-start-btn" disabled>Begin My Journey →</button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════ HOME / DASHBOARD ════════════════════════════════ -->
+  <div id="view-home" class="view">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title display" id="home-greeting">Good morning</div>
+        <div class="topbar-sub" id="home-date"></div>
+      </div>
+      <div class="topbar-action" id="home-identity-btn">
+        <span id="home-identity-emoji" style="font-size:20px">🎯</span>
+      </div>
+    </div>
+
+    <!-- Active Pact Banner -->
+    <div id="active-pact-banner" class="active-pact-banner" style="display:none" onclick="enterFocusMode()">
+      <div class="active-pact-dot"></div>
+      <div class="active-pact-text">
+        <div class="active-pact-label">Active Session</div>
+        <div class="active-pact-name" id="active-banner-name"></div>
+      </div>
+      <div class="active-pact-arrow">→</div>
+    </div>
+
+    <!-- Trust Score -->
+    <div class="trust-hero">
+      <div class="trust-label">Trust Score</div>
+      <div class="trust-ring-wrap">
+        <svg class="trust-ring-svg" viewBox="0 0 90 90">
+          <circle class="trust-ring-track" cx="45" cy="45" r="38"/>
+          <circle id="trust-ring-fill" class="trust-ring-fill" cx="45" cy="45" r="38"
+            stroke-dasharray="238.76" stroke-dashoffset="238.76"
+            stroke="url(#tg)"/>
+          <defs>
+            <linearGradient id="tg" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#3b82f6"/>
+              <stop offset="100%" stop-color="#6366f1"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="trust-info">
+          <div class="trust-score-big display" id="trust-score-pct">--</div>
+          <div class="trust-question serif" id="trust-question">"Can Future You<br>trust Present You?"</div>
+          <div class="trust-badge">
+            <div class="trust-badge-dot" id="trust-trend-dot" style="background:var(--text3)"></div>
+            <span id="trust-trend-label">Building trust…</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-num display" id="stat-kept" style="color:var(--green)">0</div>
+        <div class="stat-label">Kept</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num display" id="stat-broken" style="color:var(--red)">0</div>
+        <div class="stat-label">Broken</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num display" id="stat-streak" style="color:var(--gold)">0</div>
+        <div class="stat-label">Streak</div>
+      </div>
+    </div>
+
+    <!-- Upcoming Pacts -->
+    <div class="section-header">
+      <div class="section-title">Your Pacts</div>
+      <div class="section-link" onclick="switchView('history')">See all</div>
+    </div>
+    <div id="home-pacts-list"></div>
+
+  </div>
+
+  <!-- ════════════════════════════════ CREATE PACT ════════════════════════════════ -->
+  <div id="view-create" class="view">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title display">New Pact</div>
+        <div class="topbar-sub">Make a promise to Future You</div>
+      </div>
+      <div class="topbar-action" onclick="switchView('home')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <label class="form-label">Session Name</label>
+      <input type="text" id="pact-name" class="form-input" placeholder="e.g. Physics Chapter 5 Revision">
+    </div>
+
+    <div class="form-section">
+      <div class="form-row">
+        <div>
+          <label class="form-label">Start Time</label>
+          <input type="time" id="pact-start" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">End Time</label>
+          <input type="time" id="pact-end" class="form-input">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <label class="form-label">Goal Description</label>
+      <textarea id="pact-goal" class="form-input" placeholder="What exactly will you accomplish?"></textarea>
+    </div>
+
+    <div class="form-divider"><span>Optional but powerful</span></div>
+
+    <div class="form-section">
+      <label class="form-label">Why This Matters <span class="optional-tag">optional</span></label>
+      <textarea id="pact-why" class="form-input" placeholder="Why is this important to Future You?"></textarea>
+    </div>
+
+    <div class="form-section">
+      <label class="form-label">Consequence of Skipping <span class="optional-tag">optional</span></label>
+      <input type="text" id="pact-consequence" class="form-input" placeholder="What happens if you skip this?">
+    </div>
+
+    <div class="form-section">
+      <label class="form-label">Voice Message to Future You <span class="optional-tag">optional</span></label>
+      <div class="voice-recorder" id="voice-recorder-ui">
+        <div id="voice-waveform" class="voice-waveform" style="display:none">
+          <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+          <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+        </div>
+        <button class="voice-btn" id="voice-record-btn" onclick="toggleRecording()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="white">
+            <path d="M12 1C10.34 1 9 2.34 9 4v8c0 1.66 1.34 3 3 3s3-1.34 3-3V4c0-1.66-1.34-3-3-3z"/>
+            <path d="M19 10v2a7 7 0 01-14 0v-2H3v2a9 9 0 008 8.94V23h2v-2.06A9 9 0 0021 12v-2h-2z"/>
+          </svg>
+        </button>
+        <div class="voice-status" id="voice-status">Tap to record a message for Future You</div>
+        <div id="voice-playback-area"></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <button class="btn btn-primary display" id="create-pact-btn" onclick="createPact()">
+        Seal the Pact ✦
+      </button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════ FOCUS MODE ════════════════════════════════ -->
+  <div id="view-focus" class="view">
+    <div class="focus-inner" id="focus-inner">
+
+      <div class="focus-id-chip" id="focus-identity-chip">
+        <span class="focus-id-emoji" id="focus-id-emoji">🎯</span>
+        <span class="focus-id-text" id="focus-id-text">Exam Warrior — IN SESSION</span>
+      </div>
+
+      <div class="focus-center">
+        <div class="focus-pact-name" id="focus-pact-name">Session Name</div>
+
+        <div class="focus-timer-ring">
+          <svg viewBox="0 0 200 200">
+            <circle class="timer-track" cx="100" cy="100" r="90"/>
+            <circle id="timer-fill-ring" class="timer-fill" cx="100" cy="100" r="90"
+              stroke-dasharray="565.49" stroke-dashoffset="0"/>
+          </svg>
+          <div class="timer-display">
+            <div class="timer-time" id="focus-timer">00:00</div>
+            <div class="timer-label">REMAINING</div>
+          </div>
+        </div>
+
+        <div class="voice-msg-player" id="focus-voice-player" style="display:none">
+          <button class="play-btn" onclick="playFocusVoice()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </button>
+          <div>
+            <div class="voice-msg-label">Voice Message from Past You</div>
+            <div class="voice-msg-hint">Tap to hear what you recorded</div>
+          </div>
+        </div>
+
+        <div class="focus-why" id="focus-why-box">
+          <div class="focus-why-label">Why This Matters</div>
+          <div class="focus-why-text" id="focus-why-text">Your reason will appear here.</div>
+        </div>
+      </div>
+
+      <div class="focus-actions">
+        <button class="btn btn-ghost display" style="flex:1" onclick="markCompleted()">✓ Done</button>
+        <button class="btn btn-danger display" style="flex:1" onclick="attemptExit()">Exit Session</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════ HISTORY ════════════════════════════════ -->
+  <div id="view-history" class="view">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title display">History</div>
+        <div class="topbar-sub">All your promises</div>
+      </div>
+    </div>
+    <div class="filter-tabs" id="filter-tabs">
+      <div class="filter-tab active" onclick="filterHistory('all', this)">All</div>
+      <div class="filter-tab" onclick="filterHistory('upcoming', this)">Upcoming</div>
+      <div class="filter-tab" onclick="filterHistory('completed', this)">Completed</div>
+      <div class="filter-tab" onclick="filterHistory('broken', this)">Broken</div>
+    </div>
+    <div id="history-list" style="padding-bottom:80px"></div>
+  </div>
+
+  <!-- ════════════════════════════════ PROFILE ════════════════════════════════ -->
+  <div id="view-profile" class="view">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title display">Identity</div>
+        <div class="topbar-sub">Your commitment profile</div>
+      </div>
+    </div>
+
+    <div class="profile-hero">
+      <div class="profile-id-emoji" id="profile-emoji">🎯</div>
+      <div class="profile-id-name display" id="profile-name">Exam Warrior</div>
+      <div class="profile-id-since" id="profile-since">Member since today</div>
+      <button class="change-identity" onclick="resetIdentity()">Change identity</button>
+    </div>
+
+    <div class="prediction-card" id="prediction-card">
+      <div class="prediction-label">⚡ FutureMe Prediction</div>
+      <div class="prediction-text" id="prediction-text">Analyzing your patterns…</div>
+      <div class="prediction-sub" id="prediction-sub">Complete more sessions to unlock predictions</div>
+    </div>
+
+    <div class="trust-breakdown">
+      <div class="trust-breakdown-title">Trust Breakdown</div>
+      <div class="breakdown-item">
+        <div class="breakdown-left">
+          <div class="breakdown-dot" style="background:var(--green)"></div>
+          <div class="breakdown-label">Completed (+2 each)</div>
+        </div>
+        <div class="breakdown-val" id="bd-completed" style="color:var(--green)">0</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-left">
+          <div class="breakdown-dot" style="background:var(--amber)"></div>
+          <div class="breakdown-label">Rescheduled (−1 each)</div>
+        </div>
+        <div class="breakdown-val" id="bd-rescheduled" style="color:var(--amber)">0</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-left">
+          <div class="breakdown-dot" style="background:var(--red)"></div>
+          <div class="breakdown-label">Broken (−3 each)</div>
+        </div>
+        <div class="breakdown-val" id="bd-broken" style="color:var(--red)">0</div>
+      </div>
+      <div class="breakdown-item" style="border-bottom:none;margin-top:4px">
+        <div class="breakdown-left">
+          <div class="breakdown-dot" style="background:var(--accent)"></div>
+          <div class="breakdown-label">Trust Score</div>
+        </div>
+        <div class="breakdown-val display" id="bd-score" style="color:var(--accent); font-size:18px">--</div>
+      </div>
+    </div>
+
+    <div class="identity-progress">
+      <div class="trust-breakdown-title" style="margin-bottom:16px">Identity Progress</div>
+      <div id="identity-progress-list"></div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════ BOTTOM NAV ════════════════════════════════ -->
+<nav id="bottom-nav">
+  <div class="nav-item active" onclick="switchView('home')" id="nav-home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Home
+  </div>
+  <div class="nav-item" onclick="switchView('create')" id="nav-create">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    New Pact
+  </div>
+  <div class="nav-item" onclick="switchView('history')" id="nav-history">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    History
+  </div>
+  <div class="nav-item" onclick="switchView('profile')" id="nav-profile">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    Identity
+  </div>
+</nav>
+
+<!-- FAB -->
+<button class="fab hidden" id="fab" onclick="switchView('create')">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+</button>
+
+<!-- Exit Modal -->
+<div class="modal-overlay" id="exit-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title display">Break Your Promise?</div>
+    <div class="modal-consequence" id="modal-consequence-box">
+      <div class="modal-consequence-label">You wrote this yourself:</div>
+      <div class="modal-consequence-text" id="modal-consequence-text">
+        "You will fall behind."
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-danger display" onclick="confirmExit()">I'll break this promise (−3 Trust)</button>
+      <button class="btn btn-primary display" onclick="closeExitModal()">Stay & Honor My Word</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════════
+const IDENTITIES = [
+  { id:'exam', emoji:'🎯', name:'Exam Warrior', desc:'Conquer every syllabus, protect every study hour.',
+    metrics:['Sessions Completed','Hours Protected','Topics Mastered'] },
+  { id:'entrepreneur', emoji:'🚀', name:'Entrepreneur', desc:'Build deep work habits, ship things that matter.',
+    metrics:['Deep Work Sessions','Decisions Made','Projects Shipped'] },
+  { id:'fitness', emoji:'💪', name:'Fitness Builder', desc:'Show up for your body every single day.',
+    metrics:['Workout Commitments','Days Consistent','PRs Crushed'] },
+  { id:'creative', emoji:'🎨', name:'Creative Mind', desc:'Guard your creative hours fiercely.',
+    metrics:['Creative Sessions','Hours in Flow','Works Completed'] },
+  { id:'academic', emoji:'📚', name:'Academic Scholar', desc:'Research, learn, write — relentlessly.',
+    metrics:['Study Sessions','Papers Read','Notes Written'] },
+];
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('futureme_v2');
+    if (raw) return JSON.parse(raw);
+  } catch(e){}
+  return {
+    identity: null,
+    joinedAt: null,
+    pacts: [],
+    trustScore: 50,
+    voiceBlob: null,
+  };
+}
+
+function saveState() {
+  localStorage.setItem('futureme_v2', JSON.stringify(state));
+}
+
+// ════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════
+let currentView = 'onboard';
+let focusInterval = null;
+let activePactId = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordingTimer = null;
+let recordingSeconds = 0;
+let tempVoiceBlob = null;
+
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  const nav = document.getElementById('nav-' + name);
+  if (nav) nav.classList.add('active');
+  currentView = name;
+
+  const showNav = ['home','create','history','profile'].includes(name);
+  document.getElementById('bottom-nav').classList.toggle('visible', showNav);
+  document.getElementById('fab').classList.toggle('hidden', !['home','history'].includes(name));
+
+  if (name === 'home') refreshHome();
+  if (name === 'history') renderHistory('all');
+  if (name === 'profile') refreshProfile();
+}
+
+// ════════════════════════════════════════════
+//  ONBOARDING
+// ════════════════════════════════════════════
+function initOnboarding() {
+  const grid = document.getElementById('identity-grid');
+  grid.innerHTML = '';
+  IDENTITIES.forEach(id => {
+    const el = document.createElement('div');
+    el.className = 'identity-card';
+    el.dataset.id = id.id;
+    el.innerHTML = `
+      <div class="identity-emoji">${id.emoji}</div>
+      <div class="identity-info">
+        <div class="identity-name display">${id.name}</div>
+        <div class="identity-desc">${id.desc}</div>
+      </div>
+      <div class="identity-check"><div class="identity-check-dot"></div></div>
+    `;
+    el.onclick = () => selectIdentity(id.id);
+    grid.appendChild(el);
+  });
+}
+
+let selectedIdentityId = null;
+function selectIdentity(id) {
+  selectedIdentityId = id;
+  document.querySelectorAll('.identity-card').forEach(c => {
+    c.classList.toggle('selected', c.dataset.id === id);
+  });
+  document.getElementById('onboard-start-btn').disabled = false;
+}
+
+document.getElementById('onboard-start-btn').onclick = () => {
+  if (!selectedIdentityId) return;
+  state.identity = selectedIdentityId;
+  state.joinedAt = new Date().toISOString();
+  if (!state.pacts) state.pacts = [];
+  saveState();
+  switchView('home');
+};
+
+// ════════════════════════════════════════════
+//  HOME
+// ════════════════════════════════════════════
+function refreshHome() {
+  const id = getIdentity();
+  document.getElementById('home-identity-emoji').textContent = id.emoji;
+  const hour = new Date().getHours();
+  const g = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('home-greeting').textContent = g;
+  document.getElementById('home-date').textContent = new Date().toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'});
+
+  updateActivePactBanner();
+  renderTrustScore();
+  renderHomeStats();
+  renderHomePacts();
+}
+
+function updateActivePactBanner() {
+  const active = getActivePact();
+  const banner = document.getElementById('active-pact-banner');
+  if (active) {
+    banner.style.display = 'flex';
+    document.getElementById('active-banner-name').textContent = active.name;
+    activePactId = active.id;
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+function getActivePact() {
+  const now = new Date();
+  return state.pacts.find(p => {
+    if (p.status !== 'upcoming') return false;
+    const start = timeToDate(p.startTime);
+    const end = timeToDate(p.endTime);
+    return now >= start && now <= end;
+  }) || null;
+}
+
+function timeToDate(timeStr) {
+  const [h, m] = timeStr.split(':').map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+function renderTrustScore() {
+  const score = calculateTrustScore();
+  const pct = Math.max(0, Math.min(100, score));
+  document.getElementById('trust-score-pct').textContent = pct + '%';
+
+  const circ = 238.76;
+  const offset = circ - (pct / 100) * circ;
+  document.getElementById('trust-ring-fill').style.strokeDashoffset = offset;
+
+  const color = pct >= 70 ? '#3b82f6' : pct >= 40 ? '#f59e0b' : '#ef4444';
+  document.getElementById('trust-ring-fill').style.stroke = color;
+
+  const dot = document.getElementById('trust-trend-dot');
+  const label = document.getElementById('trust-trend-label');
+  const completed = state.pacts.filter(p=>p.status==='completed').length;
+  const broken = state.pacts.filter(p=>p.status==='broken').length;
+  if (completed === 0 && broken === 0) {
+    dot.style.background = 'var(--text3)'; label.textContent = 'Start your first pact';
+  } else if (pct >= 70) {
+    dot.style.background = 'var(--green)'; label.textContent = 'Future You is proud 🔥';
+  } else if (pct >= 40) {
+    dot.style.background = 'var(--amber)'; label.textContent = 'Building trust…';
+  } else {
+    dot.style.background = 'var(--red)'; label.textContent = 'Trust needs repair';
+  }
+}
+
+function calculateTrustScore() {
+  const completed = state.pacts.filter(p=>p.status==='completed').length;
+  const broken = state.pacts.filter(p=>p.status==='broken').length;
+  const base = 50;
+  const raw = base + (completed * 2) - (broken * 3);
+  return Math.max(0, Math.min(100, raw));
+}
+
+function renderHomeStats() {
+  const completed = state.pacts.filter(p=>p.status==='completed').length;
+  const broken = state.pacts.filter(p=>p.status==='broken').length;
+  document.getElementById('stat-kept').textContent = completed;
+  document.getElementById('stat-broken').textContent = broken;
+  document.getElementById('stat-streak').textContent = calcStreak();
+}
+
+function calcStreak() {
+  const sorted = [...state.pacts]
+    .filter(p=>p.status==='completed'||p.status==='broken')
+    .sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  let streak = 0;
+  for (const p of sorted) {
+    if (p.status === 'completed') streak++;
+    else break;
+  }
+  return streak;
+}
+
+function renderHomePacts() {
+  const list = document.getElementById('home-pacts-list');
+  const pacts = [...state.pacts].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5);
+  if (pacts.length === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">✦</div>
+      <div class="empty-title display">No pacts yet</div>
+      <div class="empty-text serif">Make your first promise to Future You. The present moment always will have been.</div>
+      <button class="btn btn-primary display" style="max-width:240px;margin:0 auto" onclick="switchView('create')">Create First Pact</button>
+    </div>`;
+    return;
+  }
+  list.innerHTML = pacts.map(p => pactCardHTML(p)).join('');
+}
+
+function pactCardHTML(p) {
+  const statusLabel = {upcoming:'Upcoming',active:'Active',completed:'Completed',broken:'Broken'}[p.status]||p.status;
+  const badgeClass = 'badge-'+p.status;
+  return `<div class="pact-card status-${p.status}" onclick="openPactDetail('${p.id}')">
+    <div class="pact-header">
+      <div class="pact-name display">${p.name}</div>
+      <div class="pact-badge ${badgeClass}">${statusLabel}</div>
+    </div>
+    <div class="pact-meta">
+      <div class="pact-meta-item">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        ${p.startTime} – ${p.endTime}
+      </div>
+    </div>
+    <div class="pact-goal">${p.goal}</div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════
+//  CREATE PACT
+// ════════════════════════════════════════════
+function createPact() {
+  const name = document.getElementById('pact-name').value.trim();
+  const start = document.getElementById('pact-start').value;
+  const end = document.getElementById('pact-end').value;
+  const goal = document.getElementById('pact-goal').value.trim();
+  const why = document.getElementById('pact-why').value.trim();
+  const consequence = document.getElementById('pact-consequence').value.trim();
+
+  if (!name || !start || !end || !goal) {
+    showToast('Please fill all required fields');
+    return;
+  }
+
+  const pact = {
+    id: 'p_' + Date.now(),
+    name, startTime:start, endTime:end, goal, why, consequence,
+    status: 'upcoming',
+    createdAt: new Date().toISOString(),
+    voiceData: tempVoiceBlob ? tempVoiceBlob : null,
+    proof: null,
+  };
+
+  state.pacts.push(pact);
+  saveState();
+  showToast('Pact sealed ✦');
+
+  // Reset form
+  ['pact-name','pact-start','pact-end','pact-goal','pact-why','pact-consequence'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  tempVoiceBlob = null;
+  document.getElementById('voice-playback-area').innerHTML = '';
+  document.getElementById('voice-status').textContent = 'Tap to record a message for Future You';
+
+  setTimeout(() => switchView('home'), 400);
+}
+
+// ════════════════════════════════════════════
+//  VOICE RECORDING
+// ════════════════════════════════════════════
+async function toggleRecording() {
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    stopRecording();
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recordedChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = handleRecordingStop;
+    mediaRecorder.start();
+    recordingSeconds = 0;
+    document.getElementById('voice-record-btn').classList.add('recording');
+    document.getElementById('voice-waveform').style.display = 'flex';
+    document.getElementById('voice-status').textContent = 'Recording… 0s (tap to stop)';
+    recordingTimer = setInterval(() => {
+      recordingSeconds++;
+      document.getElementById('voice-status').textContent = `Recording… ${recordingSeconds}s (tap to stop)`;
+      if (recordingSeconds >= 60) stopRecording();
+    }, 1000);
+  } catch(e) {
+    showToast('Microphone access denied');
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop();
+    mediaRecorder.stream.getTracks().forEach(t => t.stop());
+  }
+  clearInterval(recordingTimer);
+  document.getElementById('voice-record-btn').classList.remove('recording');
+  document.getElementById('voice-waveform').style.display = 'none';
+}
+
+function handleRecordingStop() {
+  const blob = new Blob(recordedChunks, { type:'audio/webm' });
+  const url = URL.createObjectURL(blob);
+
+  // Store as base64 for persistence
+  const reader = new FileReader();
+  reader.onloadend = () => { tempVoiceBlob = reader.result; };
+  reader.readAsDataURL(blob);
+
+  document.getElementById('voice-status').textContent = 'Message recorded';
+  document.getElementById('voice-playback-area').innerHTML = `
+    <div class="voice-playback">
+      <button class="play-btn" onclick="playAudioUrl('${url}')">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
+      <div class="voice-meta">
+        <div class="voice-name">Voice message • ${recordingSeconds}s</div>
+        <div class="voice-dur">Tap to replay</div>
+      </div>
+      <button class="delete-voice" onclick="deleteVoice()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+      </button>
+    </div>
+  `;
+}
+
+function playAudioUrl(url) {
+  const a = new Audio(url);
+  a.play();
+}
+
+function playBase64Audio(data) {
+  const a = new Audio(data);
+  a.play();
+}
+
+function deleteVoice() {
+  tempVoiceBlob = null;
+  document.getElementById('voice-playback-area').innerHTML = '';
+  document.getElementById('voice-status').textContent = 'Tap to record a message for Future You';
+}
+
+function playFocusVoice() {
+  const pact = state.pacts.find(p => p.id === activePactId);
+  if (pact && pact.voiceData) {
+    const a = new Audio(pact.voiceData);
+    a.play();
+  }
+}
+
+// ════════════════════════════════════════════
+//  FOCUS MODE
+// ════════════════════════════════════════════
+function enterFocusMode(pactId) {
+  const pact = pactId
+    ? state.pacts.find(p=>p.id===pactId)
+    : getActivePact();
+  if (!pact) return;
+  activePactId = pact.id;
+
+  const id = getIdentity();
+  document.getElementById('focus-id-emoji').textContent = id.emoji;
+  document.getElementById('focus-id-text').textContent = id.name + ' — IN SESSION';
+  document.getElementById('focus-pact-name').textContent = pact.name;
+
+  const whyText = pact.why || pact.goal;
+  document.getElementById('focus-why-text').textContent = whyText;
+  document.getElementById('focus-why-box').style.display = whyText ? 'block' : 'none';
+
+  const voicePlayer = document.getElementById('focus-voice-player');
+  voicePlayer.style.display = pact.voiceData ? 'flex' : 'none';
+
+  startFocusTimer(pact);
+  switchView('focus');
+  document.getElementById('bottom-nav').classList.remove('visible');
+  document.getElementById('fab').classList.add('hidden');
+}
+
+function startFocusTimer(pact) {
+  clearInterval(focusInterval);
+  const end = timeToDate(pact.endTime);
+
+  function tick() {
+    const now = new Date();
+    const remaining = Math.max(0, end - now);
+    const totalMs = timeToDate(pact.endTime) - timeToDate(pact.startTime);
+    const elapsed = Math.max(0, now - timeToDate(pact.startTime));
+
+    const mins = Math.floor(remaining / 60000);
+    const secs = Math.floor((remaining % 60000) / 1000);
+    document.getElementById('focus-timer').textContent =
+      String(mins).padStart(2,'0') + ':' + String(secs).padStart(2,'0');
+
+    // Ring
+    const circ = 565.49;
+    const progress = totalMs > 0 ? Math.min(1, elapsed / totalMs) : 1;
+    document.getElementById('timer-fill-ring').style.strokeDashoffset = circ * (1 - progress);
+
+    if (remaining <= 0) {
+      clearInterval(focusInterval);
+      document.getElementById('focus-timer').textContent = '00:00';
+    }
+  }
+
+  tick();
+  focusInterval = setInterval(tick, 1000);
+}
+
+function markCompleted() {
+  clearInterval(focusInterval);
+  const pact = state.pacts.find(p => p.id === activePactId);
+  if (pact) {
+    pact.status = 'completed';
+    pact.completedAt = new Date().toISOString();
+    saveState();
+    showToast('Promise kept ✦ +2 Trust');
+  }
+  exitFocusMode();
+}
+
+function attemptExit() {
+  const pact = state.pacts.find(p => p.id === activePactId);
+  const modal = document.getElementById('exit-modal');
+  const txt = pact && pact.consequence
+    ? `"${pact.consequence}"`
+    : '"Breaking this promise moves you further from Future You."';
+  document.getElementById('modal-consequence-text').textContent = txt;
+  modal.classList.add('visible');
+}
+
+function closeExitModal() {
+  document.getElementById('exit-modal').classList.remove('visible');
+}
+
+function confirmExit() {
+  clearInterval(focusInterval);
+  const pact = state.pacts.find(p => p.id === activePactId);
+  if (pact) {
+    pact.status = 'broken';
+    pact.brokenAt = new Date().toISOString();
+    saveState();
+    showToast('Session broken −3 Trust');
+  }
+  closeExitModal();
+  exitFocusMode();
+}
+
+function exitFocusMode() {
+  activePactId = null;
+  switchView('home');
+}
+
+// ════════════════════════════════════════════
+//  HISTORY
+// ════════════════════════════════════════════
+let currentFilter = 'all';
+
+function renderHistory(filter) {
+  currentFilter = filter;
+  let pacts = [...state.pacts].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  if (filter !== 'all') pacts = pacts.filter(p=>p.status===filter);
+
+  const list = document.getElementById('history-list');
+  if (pacts.length === 0) {
+    list.innerHTML = `<div class="empty-state" style="margin:20px">
+      <div class="empty-icon">○</div>
+      <div class="empty-title display">Nothing here yet</div>
+      <div class="empty-text">Your ${filter} sessions will appear here.</div>
+    </div>`;
+    return;
+  }
+  list.innerHTML = pacts.map(p => `
+    <div class="pact-card status-${p.status}" onclick="openPactDetail('${p.id}')">
+      <div class="pact-header">
+        <div class="pact-name display">${p.name}</div>
+        <div class="pact-badge badge-${p.status}">${p.status.charAt(0).toUpperCase()+p.status.slice(1)}</div>
+      </div>
+      <div class="pact-meta">
+        <div class="pact-meta-item">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          ${p.startTime} – ${p.endTime}
+        </div>
+        <div class="pact-meta-item">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          ${new Date(p.createdAt).toLocaleDateString('en-IN',{month:'short',day:'numeric'})}
+        </div>
+      </div>
+      <div class="pact-goal">${p.goal}</div>
+      ${p.status==='upcoming' ? `<button class="btn btn-primary btn-sm display" style="margin-top:12px;width:auto;padding:10px 20px" onclick="event.stopPropagation();startPactNow('${p.id}')">Start Now →</button>` : ''}
+    </div>
+  `).join('');
+}
+
+function filterHistory(filter, el) {
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderHistory(filter);
+}
+
+function startPactNow(pactId) {
+  activePactId = pactId;
+  enterFocusMode(pactId);
+}
+
+function openPactDetail(pactId) {
+  const pact = state.pacts.find(p=>p.id===pactId);
+  if (!pact) return;
+  if (pact.status === 'upcoming') {
+    const now = new Date();
+    const start = timeToDate(pact.startTime);
+    const diff = (start - now) / 60000;
+    if (diff <= 5 || now >= start) {
+      enterFocusMode(pactId);
+      return;
+    }
+  }
+  showToast(pact.status === 'completed' ? 'Session completed ✓' : pact.status === 'broken' ? 'This session was broken' : 'Session starts at ' + pact.startTime);
+}
+
+// ════════════════════════════════════════════
+//  PROFILE
+// ════════════════════════════════════════════
+function refreshProfile() {
+  const id = getIdentity();
+  document.getElementById('profile-emoji').textContent = id.emoji;
+  document.getElementById('profile-name').textContent = id.name;
+  document.getElementById('profile-since').textContent = state.joinedAt
+    ? 'Since ' + new Date(state.joinedAt).toLocaleDateString('en-IN',{month:'long',year:'numeric'})
+    : 'Just getting started';
+
+  const completed = state.pacts.filter(p=>p.status==='completed').length;
+  const broken = state.pacts.filter(p=>p.status==='broken').length;
+  document.getElementById('bd-completed').textContent = completed;
+  document.getElementById('bd-broken').textContent = broken;
+  document.getElementById('bd-rescheduled').textContent = 0;
+  document.getElementById('bd-score').textContent = calculateTrustScore() + '%';
+
+  renderPrediction(completed, broken);
+  renderIdentityProgress(id, completed);
+}
+
+function renderPrediction(completed, broken) {
+  const total = completed + broken;
+  const txt = document.getElementById('prediction-text');
+  const sub = document.getElementById('prediction-sub');
+  if (total < 3) {
+    txt.textContent = 'Analyzing your patterns…';
+    sub.textContent = 'Complete ' + (3 - total) + ' more sessions to unlock predictions';
+    return;
+  }
+  const rate = completed / total;
+  const pct = Math.round(rate * 100);
+  const boosted = Math.min(99, Math.round(pct + (pct > 70 ? 5 : -5)));
+  txt.textContent = `Likelihood of completing tomorrow's session: ${boosted}%`;
+  sub.textContent = boosted >= 70
+    ? 'Future You is counting on Present You. Keep the streak alive.'
+    : 'Your pattern shows room to grow. Make the next pact matter.';
+}
+
+function renderIdentityProgress(id, completed) {
+  const list = document.getElementById('identity-progress-list');
+  const hours = state.pacts.filter(p=>p.status==='completed').reduce((a,p)=>{
+    const [sh,sm] = p.startTime.split(':').map(Number);
+    const [eh,em] = p.endTime.split(':').map(Number);
+    return a + Math.max(0, (eh*60+em - sh*60-sm) / 60);
+  }, 0);
+
+  const metrics = [
+    { label: id.metrics[0], val: completed, max: Math.max(20, completed+5) },
+    { label: id.metrics[1], val: Math.round(hours * 10) / 10, max: Math.max(50, Math.round(hours)+10), suffix:'h' },
+    { label: id.metrics[2], val: calcStreak(), max: Math.max(10, calcStreak()+3) },
+  ];
+
+  list.innerHTML = metrics.map(m => `
+    <div class="progress-item">
+      <div class="progress-header">
+        <div class="progress-name">${m.label}</div>
+        <div class="progress-val" style="color:var(--accent)">${m.val}${m.suffix||''}</div>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" style="width:${Math.min(100,(m.val/m.max)*100)}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function resetIdentity() {
+  if (confirm('Change your identity? Your pact history will be preserved.')) {
+    state.identity = null;
+    saveState();
+    document.getElementById('bottom-nav').classList.remove('visible');
+    document.getElementById('fab').classList.add('hidden');
+    switchView('onboard');
+  }
+}
+
+// ════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════
+function getIdentity() {
+  return IDENTITIES.find(i=>i.id===state.identity) || IDENTITIES[0];
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ════════════════════════════════════════════
+//  AUTO-ACTIVATE CHECK
+// ════════════════════════════════════════════
+function checkAutoActivate() {
+  const active = getActivePact();
+  if (active && currentView === 'home') {
+    updateActivePactBanner();
+  }
+}
+
+setInterval(checkAutoActivate, 30000);
+
+// ════════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════════
+function boot() {
+  initOnboarding();
+  if (state.identity) {
+    switchView('home');
+  } else {
+    document.getElementById('view-onboard').classList.add('active');
+    currentView = 'onboard';
+  }
+}
+
+boot();
+</script>
+</body>
+</html>
